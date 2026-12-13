@@ -34,11 +34,13 @@
 
 ## 快速开始
 
-从 [GitHub Releases](https://github.com/XFZAIMFQ/XCaret/releases) 下载安装包或便携压缩包。安装版会为当前用户创建开始菜单快捷方式。便携版解压后运行 `XCaret.exe`。
+从 [GitHub Releases](https://github.com/XFZAIMFQ/XCaret/releases) 下载安装包或便携压缩包。安装时需要管理员授权，并会为所有用户创建开始菜单快捷方式。默认安装到系统的 64 位程序目录，通常为 `C:\Program Files\XCaret`。要安装到 D 盘，只需在安装目录页把盘符 `C` 改为 `D`。便携版解压后运行 `XCaret.exe`。
 
 单击托盘图标或再次运行程序即可打开设置。点击预览区上方的中文、英文或大写，分别修改对应的样式。大小、间距、位置和显示时机由三个状态共用。点击「关于 XCaret」查看版本和构建 ID。
 
 关闭设置后程序仍在托盘运行。右键托盘图标可以暂停、仅显示中文标记、查看诊断或退出。登录启动默认关闭。移动便携版前，请先关闭已开启的登录启动项。
+
+如果已安装到 `%LOCALAPPDATA%\Programs`，建议先退出并卸载旧版，避免重复安装。安装到 Program Files 后，建议将配置保存在 AppData。
 
 ### 自定义标记
 

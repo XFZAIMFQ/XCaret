@@ -4,8 +4,9 @@ AppName=XCaret
 AppVersion={#AppVer}
 VersionInfoVersion={#AppVer}.0
 AppPublisher=XCaret
-DefaultDirName={localappdata}\Programs\XCaret
-PrivilegesRequired=lowest
+DefaultDirName={commonpf64}\XCaret
+PrivilegesRequired=admin
+DisableDirPage=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.22000
@@ -26,13 +27,13 @@ Source: "..\dist\XCaret.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dist\WebView2-LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{userprograms}\XCaret"; Filename: "{app}\XCaret.exe"; Parameters: "--settings"
+Name: "{commonprograms}\XCaret"; Filename: "{app}\XCaret.exe"; Parameters: "--settings"
 
 [Run]
 Filename: "{app}\XCaret.exe"; Parameters: "--settings"; Description: "Open XCaret settings"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
-Filename: "{app}\XCaret.exe"; Parameters: "--quit"; Flags: runhidden skipifdoesntexist
+Filename: "{app}\XCaret.exe"; Parameters: "--quit"; RunOnceId: "QuitXCaret"; Flags: runhidden skipifdoesntexist
 
 [Code]
 procedure CurUninstallStepChanged(Step: TUninstallStep);

@@ -34,11 +34,13 @@
 
 ## Getting started
 
-Download the installer or portable ZIP from [GitHub Releases](https://github.com/XFZAIMFQ/XCaret/releases). The installer adds a Start menu shortcut for the current user. For the portable build, extract the ZIP and run `XCaret.exe`.
+Download the installer or portable ZIP from [GitHub Releases](https://github.com/XFZAIMFQ/XCaret/releases). The installer requires administrator approval and creates a Start menu shortcut for all users. The default destination is `C:\Program Files\XCaret` on a typical system. To install on another drive, change just the drive letter on the destination page. For the portable build, extract the ZIP and run `XCaret.exe`.
 
 Click the tray icon or launch XCaret again to open settings. Select a mode above the preview to change its shape and color. Size, gap, position and visibility apply to all three modes. The preview lets you type sample text locally. **About XCaret** shows the version and build ID.
 
 Closing settings leaves the marker running. Right-click the tray icon to pause, show only Chinese mode, inspect diagnostics or quit. Start at sign-in is optional and off by default. Disable it before moving a portable copy.
+
+If you previously installed XCaret under `%LOCALAPPDATA%\Programs`, exit and uninstall that copy first to avoid duplicate installations. Keep settings in AppData when installing under Program Files.
 
 ### Custom markers
 
