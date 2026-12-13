@@ -3,7 +3,55 @@
 #include <objbase.h>
 #include <imm.h>
 #include <cstdio>
+#include <uiautomation.h>
+#include <wrl/client.h>
 using namespace xc;
+
+// Do not query names, values or text. Only report provider geometry and capability flags.
+static std::wstring providerInfo(Target target) {
+    if (!target) {
+        target.top = GetForegroundWindow();
+        GUITHREADINFO raw{sizeof(raw)};
+        GetGUIThreadInfo(GetWindowThreadProcessId(target.top, nullptr), &raw);
+        target.focus = raw.hwndFocus;
+        target.thread = GetWindowThreadProcessId(target.focus, &target.pid);
+    }
+    using Microsoft::WRL::ComPtr;
+    static ComPtr<IUIAutomation> uia;
+    if (!uia)
+        CoCreateInstance(CLSID_CUIAutomation8, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&uia));
+    wchar_t top[96]{}, focus[96]{}, line[600]{};
+    GetClassNameW(target.top, top, 96);
+    GetClassNameW(target.focus, focus, 96);
+    GUITHREADINFO g{sizeof(g)};
+    GetGUIThreadInfo(target.thread, &g);
+    RECT win{}, box{};
+    GetWindowRect(target.focus, &win);
+    int pid{}, kind{};
+    BOOL active{}, password{};
+    ComPtr<IUIAutomationElement> el;
+    ComPtr<IUIAutomationTextPattern2> text;
+    ComPtr<IUIAutomationTextRange> range;
+    ComPtr<IUIAutomationTextPattern> basic;
+    if (uia && SUCCEEDED(uia->GetFocusedElement(&el)) && el) {
+        el->get_CurrentProcessId(&pid);
+        el->get_CurrentControlType(&kind);
+        el->get_CurrentBoundingRectangle(&box);
+        el->get_CurrentIsPassword(&password);
+        if (!password) {
+            el->GetCurrentPatternAs(UIA_TextPatternId, IID_PPV_ARGS(&basic));
+            el->GetCurrentPatternAs(UIA_TextPattern2Id, IID_PPV_ARGS(&text));
+            if (text)
+                text->GetCaretRange(&active, &range);
+        }
+    }
+    swprintf_s(
+        line,
+        L" %s/%s win=%ld,%ld,%ld,%ld caret=%p UIA=%d/%d rect=%ld,%ld,%ld,%ld text=%d/%d active=%d range=%d",
+        top, focus, win.left, win.top, win.right, win.bottom, g.hwndCaret, pid, kind, box.left, box.top,
+        box.right, box.bottom, basic.Get() != nullptr, text.Get() != nullptr, active, range.Get() != nullptr);
+    return std::wstring(line) + L" visible=" + std::to_wstring(IsWindowVisible(target.focus));
+}
 
 int wmain(int argc, wchar_t** argv) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -41,12 +89,27 @@ int wmain(int argc, wchar_t** argv) {
             }
         }
         auto target = foreground();
+        bool details = argc > 1 && !wcscmp(argv[1], L"--details");
+        if (details && argc > 3) {
+            DWORD owner{};
+            GetWindowThreadProcessId(GetForegroundWindow(), &owner);
+            bool match = false;
+            for (int j = 3; j < argc; ++j)
+                if (static_cast<DWORD>(_wtoi(argv[j])) == owner)
+                    match = true;
+            if (!match) {
+                Sleep(80);
+                continue;
+            }
+        }
         auto loc = systemCaret(target);
         if (argc > 1 && !wcscmp(argv[1], L"--java"))
             loc = javaCaret(target);
         else if (!loc && !loc.blocked)
             loc = accessibleCaret(target);
         auto line = describe(target, readMode(target), loc);
+        if (details)
+            line += providerInfo(target);
         if (!demo) {
             auto msaa = msaaCaret(target);
             line += L" acc=" + std::to_wstring(msaa.box.left) + L"," + std::to_wstring(msaa.box.top);
@@ -57,6 +120,19 @@ int wmain(int argc, wchar_t** argv) {
         }
         HWND marker = FindWindowW(L"Static", L"XCaret.Marker");
         if (marker && IsWindowVisible(marker)) {
+            if (details) {
+                auto root = GetAncestor(target.focus, GA_ROOT);
+                bool covered = false;
+                int limit = 512;
+                for (HWND h = GetWindow(marker, GW_HWNDPREV); h && limit-- > 0;
+                     h = GetWindow(h, GW_HWNDPREV)) {
+                    if (h == root) {
+                        covered = true;
+                        break;
+                    }
+                }
+                line += covered ? L" behind" : L" front";
+            }
             RECT mbox{};
             GetWindowRect(marker, &mbox);
             line += L" marker=" + std::to_wstring((mbox.left + mbox.right) / 2) + L"," +

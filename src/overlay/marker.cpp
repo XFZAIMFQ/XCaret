@@ -15,6 +15,7 @@ Marker::~Marker() {
 }
 
 void Marker::hide() {
+    lastFocus = nullptr;
     if (shown != Mode::unknown)
         ShowWindow(window, SW_HIDE);
     shown = Mode::unknown;
@@ -147,7 +148,15 @@ void Marker::show(Location loc, Mode mode, HWND focus, const Preferences& prefs)
     if (GetWindowRect(focus, &bounds) && IntersectRect(&clip, &bounds, &work) &&
         clip.bottom - clip.top >= dimensions.cy * 2 + loc.box.bottom - loc.box.top)
         work = clip;
-    auto at = positionMarker(loc.box, work, dimensions, MulDiv(prefs.gap, dpi, 96), prefs.side);
+    if (lastFocus != focus) {
+        lastFocus = focus;
+        search = processNamed(focus, L"SearchHost.exe") || processNamed(focus, L"SearchApp.exe");
+    }
+    int gap = MulDiv(prefs.gap, dpi, 96);
+    auto at = positionMarker(loc.box, work, dimensions, gap, prefs.side);
+    // The shell can composite its flyout over ordinary topmost windows.
+    if (search && GetWindowRect(GetAncestor(focus, GA_ROOT), &bounds))
+        at = searchMarker(loc.box, bounds, info.rcWork, dimensions, std::max(gap, MulDiv(4, dpi, 96)));
     if (shown != mode || pixels != size || style != next || dpi != lastDpi) {
         if (!paint(mode, next, at, dimensions, pixels))
             return hide();

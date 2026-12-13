@@ -4,6 +4,8 @@
 namespace xc {
 class Marker {
     HWND window{};
+    HWND lastFocus{};
+    bool search{};
     Mode shown = Mode::unknown;
     UINT lastDpi{};
     int size{};

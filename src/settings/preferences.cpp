@@ -237,6 +237,16 @@ bool setStartsAtLogin(bool enabled) {
                            static_cast<DWORD>((cmd.size() + 1) * sizeof(wchar_t))) == ERROR_SUCCESS;
 }
 
+POINT searchMarker(RECT caret, RECT panel, RECT work, SIZE size, int gap) {
+    RECT edge{caret.left, panel.top, caret.left + 1, panel.bottom};
+    if (panel.top - size.cy - gap >= work.top || panel.bottom + gap + size.cy <= work.bottom)
+        return positionMarker(edge, work, size, gap, Side::above);
+    // A tall search flyout can leave room only on the sides.
+    LONG x = panel.right + gap + size.cx <= work.right ? panel.right + gap : panel.left - gap - size.cx;
+    return {std::clamp(x, work.left, std::max(work.left, work.right - size.cx)),
+            std::clamp(caret.top, work.top, std::max(work.top, work.bottom - size.cy))};
+}
+
 POINT positionMarker(RECT caret, RECT work, SIZE marker, int gap, Side side) {
     LONG x = caret.left - marker.cx / 2;
     LONG y = caret.top + (caret.bottom - caret.top - marker.cy) / 2;

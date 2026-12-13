@@ -55,4 +55,5 @@ ConfigPaths configPaths();
 bool startsAtLogin();
 bool setStartsAtLogin(bool enabled);
 POINT positionMarker(RECT caret, RECT work, SIZE marker, int gap, Side side);
+POINT searchMarker(RECT caret, RECT panel, RECT work, SIZE size, int gap);
 } // namespace xc

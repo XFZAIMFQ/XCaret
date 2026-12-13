@@ -13,11 +13,12 @@ endif()
 add_library(tracking
   src/tracking/tracking.cpp
   src/tracking/automation.cpp
+  src/tracking/blink.cpp
   src/tracking/java.cpp
   src/settings/preferences.cpp
 )
 target_include_directories(tracking PUBLIC src)
-target_link_libraries(tracking PUBLIC user32 imm32 ole32 oleaut32 oleacc advapi32 uuid shell32)
+target_link_libraries(tracking PUBLIC user32 imm32 ole32 oleaut32 oleacc advapi32 uuid shell32 gdi32 shcore)
 
 include(cmake/Resources.cmake)
 add_executable(XCaret WIN32

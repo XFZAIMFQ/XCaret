@@ -16,5 +16,7 @@ class Automation {
     Location result(Target t, unsigned epoch);
 };
 Location accessibleCaret(Target t);
+RECT textViewport(RECT focus, RECT element, RECT frame);
+Location serialStart(RECT edit, UINT dpi);
 Location msaaCaret(Target t);
 } // namespace xc

@@ -1,4 +1,5 @@
 #include "java.h"
+#include <shellscalingapi.h>
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
@@ -82,6 +83,13 @@ void pumpJavaMessages() {
     }
 }
 
+RECT javaCaretBox(POINT position, int height, RECT monitor, UINT dpi) {
+    auto scale = [dpi](LONG p, LONG origin) { return origin + MulDiv(p - origin, dpi, 96); };
+    auto x = scale(position.x, monitor.left);
+    auto y = scale(position.y, monitor.top);
+    return {x, y, x + 1, y + MulDiv(height, dpi, 96)};
+}
+
 Location javaCaret(Target t) {
     if (!t || !javaWindow(t.top))
         return {};
@@ -117,13 +125,14 @@ Location javaCaret(Target t) {
     // JetBrains Runtime returns AWT coordinates in user space, relative to
     // the display origin. Never scale the absolute virtual desktop origin.
     MONITORINFO monitor{sizeof(monitor)};
-    if (!GetMonitorInfoW(MonitorFromWindow(t.top, MONITOR_DEFAULTTONEAREST), &monitor))
+    auto display = MonitorFromWindow(t.top, MONITOR_DEFAULTTONEAREST);
+    if (!GetMonitorInfoW(display, &monitor))
         return {};
-    const auto dpi = GetDpiForWindow(t.top);
-    auto scale = [dpi](LONG p, LONG origin) { return origin + MulDiv(p - origin, dpi, 96); };
-    auto x = scale(pos.x, monitor.rcMonitor.left);
-    auto y = scale(pos.y, monitor.rcMonitor.top);
-    RECT box{x, y, x + 1, y + MulDiv(pos.height, dpi, 96)}, frame{};
+    // DPI-virtualized Swing dialogs (CubeMX) report 96 even on a 150% display.
+    UINT dpi{}, dy{};
+    if (FAILED(GetDpiForMonitor(display, MDT_EFFECTIVE_DPI, &dpi, &dy)))
+        dpi = GetDpiForWindow(t.top);
+    RECT box = javaCaretBox({pos.x, pos.y}, pos.height, monitor.rcMonitor, dpi), frame{};
     if (!GetWindowRect(t.top, &frame) || !usable(box, frame))
         return {{}, L"JAB-outside"};
     return {box, L"JAB"};

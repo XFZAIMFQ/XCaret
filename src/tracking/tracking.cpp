@@ -29,12 +29,35 @@ Target foreground() {
     if (!GetGUIThreadInfo(GetWindowThreadProcessId(t.top, nullptr), &info))
         return {};
     t.focus = info.hwndFocus;
-    if (!t.focus || !IsWindowVisible(t.focus))
+    if (!t.focus)
         return {};
     t.thread = GetWindowThreadProcessId(t.focus, &t.pid);
+    if (!IsWindowVisible(t.focus)) {
+        // WinUI routes keyboard input through a hidden, zero-sized input site.
+        wchar_t cls[64]{};
+        DWORD owner{};
+        GetWindowThreadProcessId(t.top, &owner);
+        if (owner != t.pid || !IsWindowVisible(t.top) || !GetClassNameW(t.focus, cls, 64) ||
+            wcscmp(cls, L"InputSiteWindowClass"))
+            return {};
+    }
     if (info.flags & (GUI_INMENUMODE | GUI_POPUPMENUMODE | GUI_INMOVESIZE))
         return {};
     return t;
+}
+
+bool processNamed(HWND window, const wchar_t* name) {
+    DWORD pid{};
+    GetWindowThreadProcessId(window, &pid);
+    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!process)
+        return false;
+    wchar_t path[1024]{};
+    DWORD n = 1024;
+    bool ok = QueryFullProcessImageNameW(process, 0, path, &n);
+    CloseHandle(process);
+    auto file = wcsrchr(path, L'\\');
+    return ok && file && !_wcsicmp(file + 1, name);
 }
 
 static bool palmActive() {

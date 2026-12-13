@@ -61,6 +61,12 @@ The settings window loads the embedded UI on demand using Microsoft Edge WebView
 
 ## Compatibility
 
+- **Windows Terminal and SerialDebug** can route keyboard focus through a zero-sized or hidden WinUI input site. XCaret validates the caret against the focused text area inside the foreground window.
+  When SerialDebug reports an active caret in an empty edit box without coordinates, XCaret estimates the first character position from the field bounds and display scale.
+- **STM32CubeMX** can report 96 DPI for a Java dialog on a scaled display. XCaret uses the display scale and origin to position the marker.
+- **WeChat for Windows (Weixin.exe)** can omit caret coordinates in an empty chat box. When the focused Qt window exposes no text caret, XCaret checks the lower part of that window for a blinking vertical stroke. The first detection can take about a second. Pixel samples are processed in memory and discarded, with no OCR, saved images or uploads. A recently confirmed position can be recognized again as soon as the stroke reappears. This fallback requires a visible, blinking caret.
+- **Windows Search** can cover floating windows. XCaret follows the caret horizontally just outside the search panel, normally above its top edge. The panel edge takes priority over the preferred marker side.
+
 XCaret checks the Win32 caret first, then tries accessibility APIs including MSAA, UI Automation and Java Access Bridge. It hides the marker for recognized password fields, unknown input modes and missing caret coordinates. Diagnostics include process IDs, input mode codes and coordinates, without recording typed text.
 
 The native path has been tested with PalmInput, standard Windows edit controls, VS Code, Chrome and CLion 2026.3. The CLion test machine had Java accessibility enabled. XCaret does not change those settings. For Java Access Bridge, set `XCARET_JAVA_HOME` or `JAVA_HOME` to a compatible runtime. Other IMEs, custom editors and remote desktops may behave differently. The marker can overlap nearby text or the IME candidate window.

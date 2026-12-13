@@ -33,6 +33,7 @@ struct Location {
 };
 
 Target foreground();
+bool processNamed(HWND window, const wchar_t* name);
 Reading readMode(Target target);
 bool usable(const RECT& box, const RECT& window);
 Location systemCaret(Target target);

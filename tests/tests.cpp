@@ -1,4 +1,7 @@
 #include "tracking/tracking.h"
+#include "tracking/automation.h"
+#include "tracking/blink.h"
+#include "tracking/java.h"
 #include "settings/preferences.h"
 #include <fstream>
 #include <cstdio>
@@ -27,6 +30,45 @@ static void modes() {
 }
 
 static void geometry() {
+    auto swing = javaCaretBox({596, 373}, 18, {0, 0, 3840, 2160}, 144);
+    check(swing.left == 894 && swing.top == 560 && swing.bottom == 587, "CubeMX at 150 percent");
+    auto secondary = javaCaretBox({-1800, 0}, 18, {-1920, -100, 0, 980}, 144);
+    check(secondary.left == -1740 && secondary.top == 50, "scale relative to Java display origin");
+    RECT serial = textViewport({1237, 410, 1237, 410}, {1660, 1581, 3497, 1731}, {1226, 410, 3709, 1777});
+    check(usable({1703, 1590, 1704, 1619}, serial), "SerialDebug hidden input site");
+    auto empty = serialStart(serial, 144);
+    check(empty && empty.box.left == 1677 && empty.box.top == 1590, "empty SerialDebug at 150 percent");
+    check(!serialStart({0, 0, 8, 8}, 96), "reject clipped SerialDebug field");
+    RECT site{1455, 523, 1455, 523}, pane{1455, 583, 3185, 1447}, frameRect{1444, 522, 3196, 1458};
+    auto viewport = textViewport(site, pane, frameRect);
+    check(usable({1600, 600, 1601, 628}, viewport), "zero-sized Terminal input site");
+    check(!usable({1600, 540, 1601, 568}, viewport), "exclude Terminal title bar");
+    auto outsideFrame = textViewport(site, {-100, 0, 100, 200}, frameRect);
+    check(IsRectEmpty(&outsideFrame), "reject stale UIA bounds");
+    auto normal = textViewport(pane, {}, {});
+    check(EqualRect(&normal, &pane), "retain normal focus geometry");
+    std::vector<uint32_t> frame(200 * 100, 0xffffff);
+    for (int y = 23; y < 51; ++y)
+        for (int x = 60; x < 62; ++x)
+            frame[y * 200 + x] = 0x222222;
+    auto lines = stems(frame.data(), 200, 100, 144);
+    check(lines.size() == 1 && lines[0].left == 60 && lines[0].top == 23, "detect thin stroke");
+    BlinkTracker blink;
+    check(!blink.update(lines, 0) && !blink.update(lines, 500), "static strokes ignored");
+    check(!blink.update({}, 990) && blink.update(lines, 1490), "blink confirmed");
+    check(blink.update({}, 1990).box.bottom == 51 && !blink.update({}, 3400), "blink expires");
+    check(!blink.update({}, 3500), "never draw from cached coordinates alone");
+    lines.front().bottom = 37;
+    check(blink.update(lines, 3600).box.bottom == 37, "immediate reacquisition with placeholder");
+    blink.candidates.clear();
+    check(!blink.update(lines, 124000), "expire learned position");
+    RECT panel{0, 765, 1287, 2100}, work{0, 0, 3840, 2100};
+    auto outside = searchMarker({134, 818, 135, 846}, panel, work, {12, 12}, 6);
+    check(outside.x == 128 && outside.y == 747, "search marker above shell panel");
+    check(searchMarker({207, 819, 208, 846}, panel, work, {12, 12}, 6).x == 201, "search follows typing");
+    check(searchMarker({40, 30, 41, 50}, {0, 0, 500, 900}, work, {12, 12}, 6).y == 906, "search below panel");
+    check(searchMarker({40, 30, 41, 50}, {0, 0, 500, 2100}, work, {12, 12}, 6).x == 506,
+          "search beside panel");
     RECT screen{-1920, -100, 0, 980};
     check(usable({-1920, -99, -1920, -80}, screen), "thin caret on left display");
     check(!usable({-80, -110, -80, -80}, screen), "above visible area");

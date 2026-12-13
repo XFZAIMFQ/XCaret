@@ -25,7 +25,9 @@ if (-not $env:VCToolsInstallDir) {
 $build = "build/msvc/$Config"
 cmake --preset $Config -B $build '-DCMAKE_CXX_COMPILER=cl'
 if ($LASTEXITCODE) { throw 'configure failed' }
-cmake --build $build
+# Recompile every translation unit for packaged builds. Localized MSVC
+# /showIncludes output can leave Ninja with an empty header dependency list.
+cmake --build $build --clean-first
 if ($LASTEXITCODE) { throw 'build failed' }
 ctest --test-dir $build --output-on-failure
 if ($LASTEXITCODE) { throw 'tests failed' }

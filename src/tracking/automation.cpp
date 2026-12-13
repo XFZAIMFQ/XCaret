@@ -1,4 +1,5 @@
 #include "automation.h"
+#include "blink.h"
 #include "java.h"
 #include <oleacc.h>
 #include <uiautomation.h>
@@ -32,11 +33,21 @@ static Location bounds(Range* range, RECT window, bool trailing = false) {
     return answer;
 }
 
-static Location textCaret(IUIAutomationElement* e, RECT window) {
+Location serialStart(RECT edit, UINT dpi) {
+    if (!dpi || IsRectEmpty(&edit))
+        return {};
+    // SerialDebug's multiline send box has no adjacent glyph in an empty document.
+    LONG x = edit.left + MulDiv(11, dpi, 96);
+    LONG y = edit.top + MulDiv(6, dpi, 96);
+    RECT box{x, y, x + 1, y + MulDiv(19, dpi, 96)};
+    return usable(box, edit) ? Location{box, L"SerialStart"} : Location{};
+}
+
+static Location textCaret(IUIAutomationElement* e, RECT window, HWND inputSite) {
     ComPtr<IUIAutomationTextPattern2> p2;
     ComPtr<Range> range;
+    BOOL active{};
     if (SUCCEEDED(e->GetCurrentPatternAs(UIA_TextPattern2Id, IID_PPV_ARGS(&p2))) && p2) {
-        BOOL active{};
         if (SUCCEEDED(p2->GetCaretRange(&active, &range)) && !active)
             return {};
     }
@@ -65,7 +76,26 @@ static Location textCaret(IUIAutomationElement* e, RECT window) {
             if (auto b = bounds(neighbor.Get(), window, direction < 0))
                 return b;
     }
+    if (inputSite && active && p2 && processNamed(inputSite, L"SerialDebug.exe")) {
+        CONTROLTYPEID kind{};
+        ComPtr<Range> document;
+        int diff{};
+        if (SUCCEEDED(e->get_CurrentControlType(&kind)) && kind == UIA_EditControlTypeId &&
+            SUCCEEDED(p2->get_DocumentRange(&document)) && document &&
+            SUCCEEDED(document->CompareEndpoints(TextPatternRangeEndpoint_Start, document.Get(),
+                                                 TextPatternRangeEndpoint_End, &diff)) &&
+            !diff)
+            return serialStart(window, GetDpiForWindow(inputSite));
+    }
     return {};
+}
+
+RECT textViewport(RECT focus, RECT element, RECT frame) {
+    if (!IsRectEmpty(&focus))
+        return focus;
+    RECT visible{};
+    IntersectRect(&visible, &element, &frame);
+    return visible;
 }
 
 Location accessibleCaret(Target t) {
@@ -81,7 +111,8 @@ Location accessibleCaret(Target t) {
         BOOL password{};
         if (FAILED(element->get_CurrentProcessId(&pid)) || static_cast<DWORD>(pid) != t.pid)
             return {};
-        if (SUCCEEDED(element->get_CurrentIsPassword(&password)) && password)
+        bool checked = SUCCEEDED(element->get_CurrentIsPassword(&password));
+        if (checked && password)
             return {{}, L"password", true};
         // Chromium may expose a UIA range anchored at column zero while its
         // MSAA caret tracks the real visual column, including empty lines.
@@ -89,7 +120,24 @@ Location accessibleCaret(Target t) {
             return l;
         if (javaWindow(t.top))
             return javaCaret(t);
-        return textCaret(element.Get(), window);
+        // XAML input sites (including Windows Terminal) can hold keyboard
+        // focus with a zero-sized HWND. Bound the UIA text to its host frame.
+        bool inputSite = IsRectEmpty(&window);
+        if (inputSite) {
+            RECT box{}, frame{};
+            if (FAILED(element->get_CurrentBoundingRectangle(&box)) || !GetWindowRect(t.top, &frame))
+                return {};
+            window = textViewport(window, box, frame);
+            if (IsRectEmpty(&window))
+                return {};
+        }
+        auto caret = textCaret(element.Get(), window, inputSite && checked ? t.focus : nullptr);
+        if (caret || !checked)
+            return caret;
+        CONTROLTYPEID kind{};
+        if (SUCCEEDED(element->get_CurrentControlType(&kind)) && kind == UIA_WindowControlTypeId)
+            return weixinCaret(t);
+        return {};
     }
     if (auto l = msaaCaret(t))
         return l;
