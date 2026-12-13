@@ -34,7 +34,7 @@
 
 ## 快速开始
 
-从 GitHub Actions 中成功完成的 **Build Windows packages** 任务下载安装包或便携压缩包。安装版会为当前用户创建开始菜单快捷方式。便携版解压后运行 `XCaret.exe`。
+从 [GitHub Releases](https://github.com/XFZAIMFQ/XCaret/releases) 下载安装包或便携压缩包。安装版会为当前用户创建开始菜单快捷方式。便携版解压后运行 `XCaret.exe`。
 
 单击托盘图标或再次运行程序即可打开设置。点击预览区上方的中文、英文或大写，分别修改对应的样式。大小、间距、位置和显示时机由三个状态共用。点击「关于 XCaret」查看版本和构建 ID。
 
@@ -83,7 +83,9 @@
 
 [CMakeLists.txt](CMakeLists.txt) 中的版本号用于 Windows 文件信息、关于窗口和包名。配置 debug 预设后，可运行 `cmake --build --preset debug --target version` 查看版本与构建 ID。本地默认使用配置时的 UTC 时间戳，也可以在配置前设置 `XCARET_BUILD_ID`。
 
-手动运行 [GitHub Actions 工作流](.github/workflows/build.yml)，或推送与项目版本一致的标签，例如 `v0.3.0`。工作流以运行 ID 和尝试次数标识构建，运行测试后上传构建产物，不自动发布 GitHub Release。
+手动运行 [GitHub Actions 工作流](.github/workflows/build.yml) 时，工作流会构建、测试并上传构建产物，不会发布新版本。构建 ID 由 GitHub 运行 ID 和尝试次数组成。
+
+推送与 CMake 版本一致的标签（如 `v0.3.0`）即可触发发布。测试和校验通过后，工作流会创建 GitHub Release，自动生成更新说明，并附上安装包、便携压缩包和 `SHA256SUMS.txt`。已有的 Release 会保持原样。
 
 ### 目录结构
 

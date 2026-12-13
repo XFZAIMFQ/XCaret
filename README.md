@@ -34,7 +34,7 @@
 
 ## Getting started
 
-Download the installer or portable ZIP from a successful **Build Windows packages** run in GitHub Actions. The installer adds a Start menu shortcut for the current user. For the portable build, extract the ZIP and run `XCaret.exe`.
+Download the installer or portable ZIP from [GitHub Releases](https://github.com/XFZAIMFQ/XCaret/releases). The installer adds a Start menu shortcut for the current user. For the portable build, extract the ZIP and run `XCaret.exe`.
 
 Click the tray icon or launch XCaret again to open settings. Select a mode above the preview to change its shape and color. Size, gap, position and visibility apply to all three modes. The preview lets you type sample text locally. **About XCaret** shows the version and build ID.
 
@@ -83,7 +83,9 @@ Quit any running copy from `dist` before packaging. The scripts find CMake and N
 
 The project version in [CMakeLists.txt](CMakeLists.txt) feeds Windows file metadata, the About dialog and package names. Run `cmake --build --preset debug --target version` after configuring the debug preset to print the version and build ID. Local builds use a UTC configuration timestamp. Set `XCARET_BUILD_ID` before configuration to override it.
 
-Start [the workflow](.github/workflows/build.yml) manually or push a matching tag such as `v0.3.0`. A tag must match the CMake version. CI uses the GitHub run ID and attempt number, runs the tests and uploads packages as workflow artifacts. It does not publish a GitHub Release.
+Run [the workflow](.github/workflows/build.yml) manually to build, test and upload workflow artifacts without publishing. CI uses the GitHub run ID and attempt number as the build ID.
+
+To publish, push a tag matching the CMake version, such as `v0.3.0`. After tests and checksum verification pass, the workflow creates a GitHub Release with generated notes, the installer, the portable ZIP and `SHA256SUMS.txt`. Existing releases are left unchanged.
 
 ### Source layout
 

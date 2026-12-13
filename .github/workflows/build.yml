@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   windows:
+    if: github.event_name == 'workflow_dispatch' || !github.event.deleted
     runs-on: windows-2022
     env:
       XCARET_BUILD_ID: gh-${{ github.run_id }}-${{ github.run_attempt }}
@@ -26,3 +27,37 @@ jobs:
             dist/*-setup.exe
             dist/*-portable.zip
             dist/SHA256SUMS.txt
+
+  release:
+    needs: windows
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: release-${{ github.ref }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: XCaret-windows-x64-${{ github.run_id }}
+          path: dist
+      - name: Verify packages and publish GitHub Release
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          base="XCaret-${tag#v}-windows-x64"
+          test -s "$base-setup.exe"
+          test -s "$base-portable.zip"
+          # The Windows packaging script writes CRLF line endings.
+          tr -d '\r' < SHA256SUMS.txt | sha256sum --check --strict -
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists. Leaving it unchanged."
+            exit 0
+          fi
+          gh release create "$tag" --verify-tag --generate-notes \
+            --title "XCaret $tag" \
+            "$base-setup.exe" "$base-portable.zip" SHA256SUMS.txt
