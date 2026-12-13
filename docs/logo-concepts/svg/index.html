@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XCaret · SVG 图标</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5f6;color:#202024;font:14px/1.4 "Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI",sans-serif;--tile:#fff;--edge:#e4e4e7;--muted:#65656d;--active:#016d62;--soft:#ddf5f0}
+body.night{background:#141416;color:#f4f4f5;--tile:#232326;--edge:#39393e;--muted:#b8b8c0;--active:#5eead4;--soft:#183835}
+main{max-width:1000px;padding:24px 32px 22px;margin:auto}
+header,.ref,.tools,.swatches,.label,.sizes,.sizes>span,.brand,footer,.controls{display:flex;align-items:center}
+header,.tools,footer,.controls{justify-content:space-between;gap:10px;flex-wrap:wrap}
+.brand{gap:14px}h1{margin:0;font-size:28px;font-weight:650;letter-spacing:-.9px}
+.sub,.sizes,.ref small,footer{font-size:13px;color:var(--muted)}
+.ref{gap:10px;font-size:15px;font-weight:600}.ref img{width:52px;height:52px}.ref small{display:block;font-weight:400;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0 16px}
+button,a{font:inherit;color:inherit;cursor:pointer}
+button{background:none;padding:0;border:0}
+.tile{border-radius:15px;background:var(--tile);border:1px solid var(--edge);padding:22px 15px 14px;display:flex;flex-direction:column;align-items:center;gap:13px}
+.tile:hover{border-color:var(--active)}.tile:focus-visible{outline:2px solid var(--active)}
+.label{font-size:15px;font-weight:550;gap:9px}
+.label b{font:600 14px "Segoe UI";background:var(--soft);color:var(--active);width:24px;border-radius:6px;line-height:24px}
+.sizes{align-self:stretch;justify-content:space-evenly;border-top:1px solid var(--edge);padding-top:11px;font-size:12px}
+.sizes>span{gap:7px;font-variant-numeric:tabular-nums}
+img{display:block;flex:none}
+.tools{padding:10px 15px;border-radius:12px;border:1px solid var(--edge);background:var(--tile)}
+.swatches{gap:10px}.swatches button{padding:4px;border:1px solid transparent;border-radius:50%}
+.swatches i{display:block;width:19px;height:19px;border-radius:50%;background:linear-gradient(140deg,var(--from),var(--to))}
+.swatches button[aria-pressed=true]{border-color:currentColor}
+#tone,.controls button,.controls a{background:var(--tile);border:1px solid var(--edge);border-radius:6px;padding:6px 14px;color:inherit;text-decoration:none;font-size:13px}
+footer{margin-top:14px}
+dialog{background:var(--tile);border:1px solid var(--edge);border-radius:18px;width:min(460px,92vw);color:inherit;box-shadow:0 18px 70px #0003}
+dialog::backdrop{background:#1212178c}dialog p{text-align:center;font-size:16px;font-weight:600;margin:6px}
+#large{width:min(260px,70vw);aspect-ratio:1;display:block;margin:20px auto}
+.controls a{background:var(--soft);color:var(--active)}
+@media(max-width:690px){main{padding:16px}.grid{grid-template-columns:1fr 1fr;gap:9px}.tile{padding-inline:6px}.big{width:min(100px,90%);height:auto}.sizes>span{flex-direction:column;gap:4px}.sizes{align-items:flex-end}.brand{gap:6px;flex-direction:column;align-items:flex-start}.sub{font-size:11px}.swatches{gap:6px}.ref img{width:38px;height:38px}.label{font-size:13px;gap:5px}.label b{font-size:12px}.swatches span{display:none}#tone{padding:6px 9px}}
+</style>
+<main>
+<header><div class="brand"><h1>XCaret</h1><span class="sub">Text Caret Enhancement</span></div><div class="ref"><img src="XGloss-reference.svg" alt="XGloss 原图标"><span>XGloss<small>系列参考</small></span></div></header>
+<div class="grid"></div>
+<div class="tools"><div class="swatches"><span>光标颜色</span></div><button id="tone">深色背景</button></div>
+<footer><span>点击图标可放大并下载 SVG</span><span>128 × 128  ·  SVG</span></footer>
+</main>
+<dialog aria-labelledby="which"><div class="controls"><button id="prev">←</button><p id="which"></p><button id="next">→</button></div><img id="large" alt="图标预览"><div class="controls"><button id="close">返回</button><a id="download">下载 SVG</a></div></dialog>
+<script>
+const icons = [["A","竖线光标","<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\" fill=\"none\">\n    <title>XCaret · A · 竖线光标</title>\n    <defs>\n        <linearGradient id=\"bg-prism\" x1=\"64\" y1=\"4\" x2=\"64\" y2=\"124\" gradientUnits=\"userSpaceOnUse\">\n            <stop offset=\"0%\" stop-color=\"#27272a\"/>\n            <stop offset=\"100%\" stop-color=\"#09090b\"/>\n        </linearGradient>\n        <linearGradient id=\"caret\" x1=\"94\" y1=\"29\" x2=\"103\" y2=\"99\" gradientUnits=\"userSpaceOnUse\">\n            <stop offset=\"0%\" stop-color=\"#5eead4\"/>\n            <stop offset=\"100%\" stop-color=\"#14b8a6\"/>\n        </linearGradient>\n    </defs>\n    <rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"28\" fill=\"url(#bg-prism)\"/>\n    <rect x=\"4.75\" y=\"4.75\" width=\"118.5\" height=\"118.5\" rx=\"27.25\"\n          stroke=\"#ffffff\" stroke-opacity=\"0.12\" stroke-width=\"1.5\"/>\n    <path d=\"M32 86L42 76\" stroke=\"#a1a1aa\" stroke-width=\"13.5\" stroke-linecap=\"round\"/>\n    <path d=\"M66 52L76 42\" stroke=\"#fafafa\" stroke-width=\"13.5\" stroke-linecap=\"round\"/>\n    <path d=\"M32 42L76 86\" stroke=\"#fafafa\" stroke-width=\"13.5\" stroke-linecap=\"round\"/>\n    <rect x=\"94\" y=\"29\" width=\"9\" height=\"70\" rx=\"3\" fill=\"url(#caret)\"/>\n</svg>"],["B","工字光标","<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\" fill=\"none\">\n    <title>XCaret · B · 工字光标</title>\n    <defs>\n        <linearGradient id=\"bg-prism\" x1=\"64\" y1=\"4\" x2=\"64\" y2=\"124\" gradientUnits=\"userSpaceOnUse\">\n            <stop offset=\"0%\" stop-color=\"#27272a\"/>\n            <stop offset=\"100%\" stop-color=\"#09090b\"/>\n        </linearGradient>\n        <linearGradient id=\"caret\" x1=\"87\" y1=\"32\" x2=\"105\" y2=\"96\" gradientUnits=\"userSpaceOnUse\">\n            <stop offset=\"0%\" stop-color=\"#5eead4\"/>\n            <stop offset=\"100%\" stop-color=\"#14b8a6\"/>\n        </linearGradient>\n    </defs>\n    <rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"28\" fill=\"url(#bg-prism)\"/>\n    <rect x=\"4.75\" y=\"4.75\" width=\"118.5\" height=\"118.5\" rx=\"27.25\"\n          stroke=\"#ffffff\" stroke-opacity=\"0.12\" stroke-width=\"1.5\"/>\n    <path d=\"M29 85L39 75\" stroke=\"#a1a1aa\" stroke-width=\"13\" stroke-linecap=\"round\"/>\n    <path d=\"M61 53L71 43\" stroke=\"#fafafa\" stroke-width=\"13\" stroke-linecap=\"round\"/>\n    <path d=\"M29 43L71 85\" stroke=\"#fafafa\" stroke-width=\"13\" stroke-linecap=\"round\"/>\n    <path d=\"M87 32Q96 32 96 41V87Q96 96 87 96M105 32Q96 32 96 41M105 96Q96 96 96 87\"\n          stroke=\"url(#caret)\" stroke-width=\"7.5\" stroke-linecap=\"round\"/>\n</svg>"],["C","状态点","<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\" fill=\"none\">\n    <title>XCaret · C · 状态点</title>\n    <defs>\n        <linearGradient id=\"bg-prism\" x1=\"64\" y1=\"4\" x2=\"64\" y2=\"124\" gradientUnits=\"userSpaceOnUse\">\n            <stop offset=\"0%\" stop-color=\"#27272a\"/>\n            <stop offset=\"100%\" stop-color=\"#09090b\"/>\n        </linearGradient>\n        <linearGradient id=\"caret\" x1=\"91\" y1=\"28\" x2=\"104\" y2=\"41\" gradientUnits=\"userSpaceOnUse\">\n            <stop offset=\"0%\" stop-color=\"#5eead4\"/>\n            <stop offset=\"100%\" stop-color=\"#14b8a6\"/>\n        </linearGradient>\n    </defs>\n    <rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"28\" fill=\"url(#bg-prism)\"/>\n    <rect x=\"4.75\" y=\"4.75\" width=\"118.5\" height=\"118.5\" rx=\"27.25\"\n          stroke=\"#ffffff\" stroke-opacity=\"0.12\" stroke-width=\"1.5\"/>\n    <path d=\"M32 86L42 76\" stroke=\"#a1a1aa\" stroke-width=\"13.5\" stroke-linecap=\"round\"/>\n    <path d=\"M66 52L76 42\" stroke=\"#fafafa\" stroke-width=\"13.5\" stroke-linecap=\"round\"/>\n    <path d=\"M32 42L76 86\" stroke=\"#fafafa\" stroke-width=\"13.5\" stroke-linecap=\"round\"/>\n    <rect x=\"93\" y=\"49\" width=\"9\" height=\"48\" rx=\"3\" fill=\"#fafafa\"/>\n    <circle cx=\"97.5\" cy=\"34\" r=\"8\" fill=\"url(#caret)\"/>\n</svg>"],["D","右下角标","<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\" fill=\"none\">\n    <title>XCaret · D · 右下角标</title>\n    <defs>\n        <linearGradient id=\"bg-prism\" x1=\"64\" y1=\"4\" x2=\"64\" y2=\"124\" gradientUnits=\"userSpaceOnUse\">\n            <stop offset=\"0%\" stop-color=\"#27272a\"/>\n            <stop offset=\"100%\" stop-color=\"#09090b\"/>\n        </linearGradient>\n        <linearGradient id=\"caret\" x1=\"85\" y1=\"74\" x2=\"101\" y2=\"102\" gradientUnits=\"userSpaceOnUse\">\n            <stop offset=\"0%\" stop-color=\"#5eead4\"/>\n            <stop offset=\"100%\" stop-color=\"#14b8a6\"/>\n        </linearGradient>\n    </defs>\n    <rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"28\" fill=\"url(#bg-prism)\"/>\n    <rect x=\"4.75\" y=\"4.75\" width=\"118.5\" height=\"118.5\" rx=\"27.25\"\n          stroke=\"#ffffff\" stroke-opacity=\"0.12\" stroke-width=\"1.5\"/>\n    <path d=\"M35 93L51 77\" stroke=\"#a1a1aa\" stroke-width=\"15\" stroke-linecap=\"round\"/>\n    <path d=\"M77 51L93 35\" stroke=\"#fafafa\" stroke-width=\"15\" stroke-linecap=\"round\"/>\n    <path d=\"M35 35L72 72\" stroke=\"#fafafa\" stroke-width=\"15\" stroke-linecap=\"round\"/>\n    <path d=\"M87 79H103M95 79V104M87 104H103\" stroke=\"url(#caret)\" stroke-width=\"7\" stroke-linecap=\"round\"/>\n</svg>"],["E","中轴插入","<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\" fill=\"none\">\n    <title>XCaret · E · 中轴插入</title>\n    <defs>\n        <linearGradient id=\"bg-prism\" x1=\"64\" y1=\"4\" x2=\"64\" y2=\"124\" gradientUnits=\"userSpaceOnUse\">\n            <stop offset=\"0%\" stop-color=\"#27272a\"/>\n            <stop offset=\"100%\" stop-color=\"#09090b\"/>\n        </linearGradient>\n        <linearGradient id=\"caret\" x1=\"59\" y1=\"26\" x2=\"69\" y2=\"102\" gradientUnits=\"userSpaceOnUse\">\n            <stop offset=\"0%\" stop-color=\"#5eead4\"/>\n            <stop offset=\"100%\" stop-color=\"#14b8a6\"/>\n        </linearGradient>\n    </defs>\n    <rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"28\" fill=\"url(#bg-prism)\"/>\n    <rect x=\"4.75\" y=\"4.75\" width=\"118.5\" height=\"118.5\" rx=\"27.25\"\n          stroke=\"#ffffff\" stroke-opacity=\"0.12\" stroke-width=\"1.5\"/>\n    <path d=\"M32 37L47 52M81 76L96 91\" stroke=\"#fafafa\" stroke-width=\"14\" stroke-linecap=\"round\"/>\n    <path d=\"M32 91L47 76\" stroke=\"#a1a1aa\" stroke-width=\"14\" stroke-linecap=\"round\"/>\n    <path d=\"M81 52L96 37\" stroke=\"#fafafa\" stroke-width=\"14\" stroke-linecap=\"round\"/>\n    <rect x=\"59\" y=\"26\" width=\"10\" height=\"76\" rx=\"4\" fill=\"url(#caret)\"/>\n</svg>"],["F","块状光标","<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\" fill=\"none\">\n    <title>XCaret · F · 块状光标</title>\n    <defs>\n        <linearGradient id=\"bg-prism\" x1=\"64\" y1=\"4\" x2=\"64\" y2=\"124\" gradientUnits=\"userSpaceOnUse\">\n            <stop offset=\"0%\" stop-color=\"#27272a\"/>\n            <stop offset=\"100%\" stop-color=\"#09090b\"/>\n        </linearGradient>\n        <linearGradient id=\"caret\" x1=\"73\" y1=\"29\" x2=\"103\" y2=\"99\" gradientUnits=\"userSpaceOnUse\">\n            <stop offset=\"0%\" stop-color=\"#5eead4\"/>\n            <stop offset=\"100%\" stop-color=\"#14b8a6\"/>\n        </linearGradient>\n        <clipPath id=\"overlap\"><rect x=\"73\" y=\"29\" width=\"30\" height=\"70\" rx=\"6\"/></clipPath>\n    </defs>\n    <rect x=\"4\" y=\"4\" width=\"120\" height=\"120\" rx=\"28\" fill=\"url(#bg-prism)\"/>\n    <rect x=\"4.75\" y=\"4.75\" width=\"118.5\" height=\"118.5\" rx=\"27.25\"\n          stroke=\"#ffffff\" stroke-opacity=\"0.12\" stroke-width=\"1.5\"/>\n    <rect x=\"73\" y=\"29\" width=\"30\" height=\"70\" rx=\"6\" fill=\"url(#caret)\"/>\n    <path d=\"M31 88L43 76\" stroke=\"#a1a1aa\" stroke-width=\"14\" stroke-linecap=\"round\"/>\n    <path d=\"M67 52L79 40M31 40L79 88\" stroke=\"#fafafa\" stroke-width=\"14\" stroke-linecap=\"round\"/>\n    <path d=\"M67 52L79 40M31 40L79 88\" stroke=\"#111315\" stroke-width=\"14\" stroke-linecap=\"round\" clip-path=\"url(#overlap)\"/>\n</svg>"]];
+const palette = [['薄荷青','#5eead4','#14b8a6'],['天蓝','#7dd3fc','#0ea5e9'],['紫罗兰','#c4b5fd','#8b5cf6'],['琥珀','#fbbf24','#f59e0b'],['珊瑚红','#fda4af','#f43f5e']];
+const find = s=>document.querySelector(s);
+const modal=find('dialog');
+let active=0, tint=0;
+function source(n){
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(icons[n][2].replaceAll('#5eead4',palette[tint][1]).replaceAll('#14b8a6',palette[tint][2]));
+}
+function show(n){
+  active=(n+icons.length)%icons.length;
+  find('#large').src=source(active);
+  const [id,description]=icons[active];
+  find('#which').textContent=id+' · '+description;
+  find('#download').download='XCaret-'+id+'-'+palette[tint][0]+'.svg';
+  find('#download').href=source(active);
+  if(!modal.open)modal.showModal();
+}
+function color(index){
+  tint=index;
+  document.querySelectorAll('.swatches button').forEach((b,i)=>b.setAttribute('aria-pressed',i===tint));
+  document.querySelectorAll('.tile').forEach((b,n)=>b.querySelectorAll('img').forEach(pic=>pic.src=source(n)));
+}
+icons.forEach(([letter,name],n)=>{
+  const b=document.createElement('button');
+  b.className='tile';
+  b.innerHTML='<img class="big" alt="" width="136" height="136"><span class="label"><b>'+letter+'</b>'+name+'</span><span class="sizes">'+[16,24,32].map(v=>'<span><img alt="" width="'+v+'" height="'+v+'">'+v+'</span>').join('')+'</span>';
+  b.setAttribute('aria-label',letter+' '+name);b.onclick=()=>show(n);
+  find('.grid').append(b);
+});
+palette.forEach(([name,from,to],i)=>{
+  const b=document.createElement('button');
+  b.title=name;b.setAttribute('aria-label',name);
+  b.innerHTML='<i style="--from:'+from+';--to:'+to+'"></i>';
+  b.onclick=()=>color(i);
+  find('.swatches').append(b);
+});
+find('#tone').onclick=()=>find('#tone').textContent=document.body.classList.toggle('night')?'浅色背景':'深色背景';
+find('#close').onclick=()=>modal.close();
+find('#prev').onclick=()=>show(active-1);
+find('#next').onclick=()=>show(active+1);
+modal.onkeydown=e=>{if(e.key==='ArrowLeft') show(active-1);if(e.key==='ArrowRight')show(active+1)};
+color(0);
+</script>
+</html>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+    <title>XCaret · B · 工字光标</title>
+    <defs>
+        <linearGradient id="bg-prism" x1="64" y1="4" x2="64" y2="124" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#27272a"/>
+            <stop offset="100%" stop-color="#09090b"/>
+        </linearGradient>
+        <linearGradient id="caret" x1="87" y1="32" x2="105" y2="96" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#5eead4"/>
+            <stop offset="100%" stop-color="#14b8a6"/>
+        </linearGradient>
+    </defs>
+    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg-prism)"/>
+    <rect x="4.75" y="4.75" width="118.5" height="118.5" rx="27.25"
+          stroke="#ffffff" stroke-opacity="0.12" stroke-width="1.5"/>
+    <path d="M29 85L39 75" stroke="#a1a1aa" stroke-width="13" stroke-linecap="round"/>
+    <path d="M61 53L71 43" stroke="#fafafa" stroke-width="13" stroke-linecap="round"/>
+    <path d="M29 43L71 85" stroke="#fafafa" stroke-width="13" stroke-linecap="round"/>
+    <path d="M87 32Q96 32 96 41V87Q96 96 87 96M105 32Q96 32 96 41M105 96Q96 96 96 87"
+          stroke="url(#caret)" stroke-width="7.5" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>XCaret · 设置</title>
+    <style>
+      @SETTINGS_CSS@
+    </style>
+  </head>
+  <body>
+    <main>
+      <header
+        ><h1>光标标记</h1>
+        <div class="xc-top">
+          <span class="xc-select"
+            ><select data-field="theme" aria-label="窗口主题"
+              ><option value="system">跟随系统</option
+              ><option value="light">浅色主题</option
+              ><option value="dark">深色主题</option></select
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M5 9l7 7 7-7" /></svg
+          ></span>
+          <span class="xc-rule"></span>
+          <label class="xc-toggle"
+            ><span class="xc-enabled"></span
+            ><input type="checkbox" data-field="enabled" aria-label="启用光标标记" role="switch"
+          /></label>
+        </div>
+      </header>
+      <div class="xc-grid">
+        <div class="xc-preview" aria-label="光标效果预览">
+          <div class="xc-bar">
+            <div class="xc-bar-title"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M4 4h16q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM12 17v4m-4 0h8" /></svg
+              >实时预览</div
+            >
+            <div class="xc-segments" role="group" aria-label="模拟输入状态">
+              <button data-mode="0">中文</button><button data-mode="1">英文</button
+              ><button data-mode="2">大写</button>
+            </div>
+            <button class="xc-plain xc-paper" aria-label="切换编辑器背景" title="切换编辑器背景"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0Z"
+                /></svg
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z" /></svg
+            ></button>
+          </div>
+          <div class="xc-code">
+            <div class="xc-extra"
+              ><b>10</b><span><em>#include</em> <span class="xc-string">&lt;print&gt;</span></span></div
+            >
+            <div class="xc-extra"><b>11</b></div>
+            <div
+              ><b>12</b
+              ><span><em>void</em> <strong>greet</strong><span class="xc-punc">()</span> {</span></div
+            >
+            <div class="xc-current"
+              ><b>13</b
+              ><span class="xc-frag"
+                ><span class="xc-prefix"><em>std</em>::</span><strong>println</strong
+                ><span class="xc-punc">(</span><span class="xc-string">"</span
+                ><span class="xc-edit"
+                  ><span class="xc-measure" aria-hidden="true"></span
+                  ><input
+                    class="xc-input"
+                    aria-label="试着编辑示例文字"
+                    spellcheck="false"
+                    autocomplete="off"
+                    maxlength="22" /><span class="xc-caret" aria-hidden="true"
+                    ><span class="xc-live"><span class="xc-glyph"></span></span></span></span
+                ><span class="xc-string">"</span><span class="xc-punc">)</span>;</span
+              ></div
+            >
+            <div><b>14</b><span>}</span></div>
+            <div class="xc-extra"><b>15</b></div>
+            <div class="xc-extra"
+              ><b>16</b
+              ><span><em>int</em> <strong>main</strong><span class="xc-punc">()</span> {</span></div
+            >
+            <div class="xc-extra"
+              ><b>17</b
+              ><span class="xc-frag"><strong>greet</strong><span class="xc-punc">()</span>;</span></div
+            >
+            <div class="xc-extra"><b>18</b><span>}</span></div>
+          </div>
+          <div class="xc-code-bottom"
+            ><span class="xc-note" aria-live="polite"></span><span class="xc-cpp">C++</span></div
+          >
+        </div>
+        <section class="xc-styles">
+          <h2>当前状态样式</h2>
+          <div class="xc-block xc-list">
+            <div class="xc-detail-title"
+              ><span class="xc-glyph"></span><span id="style-name"></span>
+              <div class="xc-color">
+                <label class="xc-swatch" title="选择颜色"
+                  ><input type="color" id="picker" aria-label="选择标记颜色"
+                /></label>
+                <input id="hex" aria-label="十六进制颜色" maxlength="7" spellcheck="false" />
+              </div>
+            </div>
+            <div class="xc-shapes" role="group" aria-label="形状"></div>
+            <div class="xc-palette" role="group" aria-label="常用颜色"></div>
+          </div>
+        </section>
+        <section class="xc-metrics">
+          <h2>大小与位置</h2>
+          <div class="xc-block">
+            <label class="xc-row"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M12 2v20m-4-16 4-4 4 4M8 18l4 4 4-4M2 12h20M6 8l-4 4 4 4m12-8 4 4-4 4" /></svg
+              ><span>标记位置</span>
+              <span class="xc-select"
+                ><select data-field="side" aria-label="标记位置"
+                  ><option value="above">光标上方</option
+                  ><option value="below">光标下方</option
+                  ><option value="left">光标左侧</option
+                  ><option value="right">光标右侧</option></select
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 9l7 7 7-7" /></svg
+              ></span>
+            </label>
+            <label class="xc-row"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M4 15V4h11M4 4l14 14m-6 0h6v-6M4 20h16V4" /></svg
+              ><span>标记大小</span
+              ><input type="range" data-field="size" min="4" max="16" aria-label="标记大小" /><output
+                data-out="size"
+              ></output
+            ></label>
+            <label class="xc-row"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M7 21V3L3 7m4-4 4 4m6-4v18l4-4m-4 4-4-4" /></svg
+              ><span>光标间距</span
+              ><input type="range" data-field="gap" min="0" max="10" aria-label="光标间距" /><output
+                data-out="gap"
+              ></output
+            ></label>
+          </div>
+        </section>
+        <section class="xc-other">
+          <h2>显示与启动</h2>
+          <div class="xc-block">
+            <label class="xc-row"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M2 12q10-15 20 0Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z" /></svg
+              ><span>显示时机</span>
+              <span class="xc-select"
+                ><select data-field="when" aria-label="显示时机"
+                  ><option value="always">始终显示</option
+                  ><option value="chinese">仅中文时显示</option
+                  ><option value="switch">切换后显示 1 秒</option></select
+                ><svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 9l7 7 7-7" /></svg
+              ></span>
+            </label>
+            <label class="xc-row"
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M12 2v10M7 5a9 9 0 1 0 10 0" /></svg
+              ><span>登录时启动 XCaret</span><input type="checkbox" data-field="startup" role="switch"
+            /></label>
+          </div>
+        </section>
+      </div>
+      <footer
+        ><span class="xc-footnote"
+          ><svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v1m0 3v6" /></svg
+          ><span id="notice" role="status">正在读取设置…</span></span
+        ><button class="xc-plain" id="config">配置管理</button
+        ><button class="xc-plain" id="about">关于 XCaret</button
+        ><button class="xc-reset xc-plain"
+          ><svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M3 5v6h6M3 11a9 9 0 1 1 2 7" /></svg
+          ><span>恢复标记默认值</span></button
+        ></footer
+      >
+    </main>
+    <dialog id="storage" aria-labelledby="config-title">
+      <div class="dialog-content">
+        <h2 id="config-title">配置管理</h2>
+        <label class="xc-row"
+          >保存位置<span class="xc-select"
+            ><select data-field="portable" aria-label="保存位置"
+              ><option value="0">AppData</option
+              ><option value="1">程序所在目录</option></select
+            ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M5 9l7 7 7-7" /></svg></span
+        ></label>
+        <p id="location"></p>
+        <p
+          >切换位置会将当前配置写入目标目录，覆盖该位置的旧配置。导出的 INI
+          包含自定义图案，不含登录启动项。</p
+        >
+        <p id="result" role="status"></p>
+      </div>
+      <div class="actions"
+        ><button class="secondary" id="export">导出配置…</button
+        ><button class="primary" id="done">完成</button></div
+      >
+    </dialog>
+    <dialog id="custom" aria-labelledby="custom-title">
+      <div class="dialog-content">
+        <h2 id="custom-title">自定义标记</h2>
+        <div class="art"
+          ><canvas width="48" height="48" id="sample"></canvas>
+          <div
+            ><button class="secondary" id="browse">选择图标或图片…</button>
+            <input id="source" type="file" hidden accept=".png,.ico,.svg,.jpg,.jpeg,.webp,.gif,.bmp" />
+            <p>PNG、ICO、SVG 等，最大 5 MB</p></div
+          ></div
+        >
+        <label class="character"
+          >或输入符号<input id="glyph" maxlength="24" placeholder="例如 ★ 或 🍀" autocomplete="off"
+        /></label>
+        <p id="art-note" role="status">图案将嵌入配置，保留透明背景。</p>
+      </div>
+      <div class="actions"
+        ><button class="secondary" id="cancel-art">取消</button
+        ><button class="primary" id="apply-art">应用</button></div
+      >
+    </dialog>
+    <dialog id="info" aria-labelledby="name">
+      <div class="identity"
+        ><div class="logo" aria-hidden="true">@ABOUT_LOGO@</div>
+        <div><h2 id="name">XCaret</h2><span>Text Caret Enhancement</span></div></div
+      >
+      <dl>
+        <div><dt>构建版本</dt><dd>v@PROJECT_VERSION@</dd></div>
+        <div><dt>构建 ID</dt><dd>@BUILD_ID@</dd></div>
+      </dl>
+      <div class="actions"><button id="close-info" autofocus>关闭</button></div>
+    </dialog>
+    <script>
+      @SETTINGS_JS@
+    </script>
+  </body>
+</html>
