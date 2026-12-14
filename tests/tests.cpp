@@ -1,8 +1,8 @@
 #include "tracking/tracking.h"
 #include "tracking/automation.h"
-#include "tracking/blink.h"
 #include "tracking/java.h"
 #include "settings/preferences.h"
+#include "probe_log.h"
 #include <fstream>
 #include <cstdio>
 #include <cstdlib>
@@ -29,7 +29,69 @@ static void modes() {
     check(Reading{0x411, 1, 1}.mode() == Mode::unknown, "unsupported language");
 }
 
+static void probeLogging() {
+    using namespace probe;
+    Location before{{300, 220, 301, 240}, L"MSAA"};
+    Location after{{100, 140, 101, 160}, L"MSAA"};
+    check(caret(before) == L"state=found source=MSAA caret=(300,220) h=20", "complete probe line");
+    check(delta(before, after) == L" dx=-200 dy=-80", "scroll jumps");
+    check(delta({}, after) == L" dx=- dy=-", "no delta across missing samples");
+    RAWKEYBOARD key{};
+    key.VKey = 'A';
+    check(!arrow(key), "ignore text keys");
+    key.VKey = VK_LEFT;
+    check(std::wstring_view(arrow(key)) == L"Left", "arrow press");
+    key.Flags = RI_KEY_BREAK;
+    check(!arrow(key), "ignore key release");
+    RAWMOUSE mouse{};
+    mouse.usButtonFlags = RI_MOUSE_LEFT_BUTTON_DOWN | RI_MOUSE_WHEEL;
+    mouse.usButtonData = static_cast<USHORT>(-120);
+    auto actions = mouseActions(mouse);
+    check(actions.size() == 2 && actions[0] == L"click=Left" && actions[1] == L"wheel=Down delta=-120",
+          "mouse click and signed wheel");
+}
+
+static void editorScrolling() {
+    RECT window{-11, -11, 3851, 2111}, view{601, 160, 3680, 1580};
+    for (LONG y : {96, 144, 1560, 1698}) {
+        RECT box{2019, y, 2020, y + 33};
+        auto outside = visibleJavaCaret({box, view}, window);
+        check(outside.offscreen && !outside.canFallback(), "Java caret outside editor inside frame");
+        check(visibleJavaCaret({box, {}}, window).box.top == y, "no reported Java viewport");
+    }
+    check(visibleJavaCaret({{2019, 690, 2020, 723}, view}, window).box.top == 690,
+          "restore Java caret in editor");
+    check(visibleJavaCaret({{450, 690, 451, 723}, view}, window).offscreen, "Java horizontal scroll");
+    // CLion at 150%: MSAA stays at y=789 while JAB follows the scroll.
+    Location stale{{2019, 789, 2020, 822}, L"MSAA"};
+    for (LONG y : {789, 690, 96, 1698, 708}) {
+        Location jab{{2019, y, 2020, y + 33}, L"JAB"};
+        check((jab.canFallback() ? stale : jab).box.top == y, "prefer Java scroll position");
+    }
+    check(Location{{}, L"JAB-unavailable"}.canFallback(), "allow MSAA without JAB");
+    check(!Location{{}, L"JAB-outside", false, true}.canFallback(), "no stale Java fallback");
+    check(!Location{{}, L"password", true}.canFallback(), "no password fallback");
+
+    // VS Code reports the same collapsed edit rectangle at both scroll limits.
+    RECT collapsed{604, 134, 2835, 136};
+    for (LONG y : {53, 0, 1628, 2070}) {
+        Location msaa{{725, y, 726, y + 31}, L"MSAA"};
+        auto hidden = visibleCodeCaret(msaa, collapsed);
+        check(!hidden && hidden.offscreen && !hidden.canFallback(), "hide offscreen Code caret");
+    }
+    Location first{{725, 878, 726, 909}, L"MSAA"};
+    check(visibleCodeCaret(first, {725, 878, 2956, 907}).box.left == 725, "visible first column");
+    Location back{{1937, 1478, 1938, 1509}, L"MSAA"};
+    check(visibleCodeCaret(back, {725, 1478, 2956, 1507}).box.left == 1937, "restore Code column");
+    check(visibleCodeCaret(back, {}).box.left == 1937, "missing edit geometry");
+    check(visibleCodeCaret(back, {0, 0, 4, 2}).box.left == 1937, "ignore narrow control");
+    check(visibleCodeCaret({{-800, 0, -799, 20}, L"MSAA"}, {-960, 90, -100, 91}).offscreen,
+          "collapsed Code edit at lower DPI");
+}
+
 static void geometry() {
+    probeLogging();
+    editorScrolling();
     auto swing = javaCaretBox({596, 373}, 18, {0, 0, 3840, 2160}, 144);
     check(swing.left == 894 && swing.top == 560 && swing.bottom == 587, "CubeMX at 150 percent");
     auto secondary = javaCaretBox({-1800, 0}, 18, {-1920, -100, 0, 980}, 144);
@@ -47,21 +109,6 @@ static void geometry() {
     check(IsRectEmpty(&outsideFrame), "reject stale UIA bounds");
     auto normal = textViewport(pane, {}, {});
     check(EqualRect(&normal, &pane), "retain normal focus geometry");
-    std::vector<uint32_t> frame(200 * 100, 0xffffff);
-    for (int y = 23; y < 51; ++y)
-        for (int x = 60; x < 62; ++x)
-            frame[y * 200 + x] = 0x222222;
-    auto lines = stems(frame.data(), 200, 100, 144);
-    check(lines.size() == 1 && lines[0].left == 60 && lines[0].top == 23, "detect thin stroke");
-    BlinkTracker blink;
-    check(!blink.update(lines, 0) && !blink.update(lines, 500), "static strokes ignored");
-    check(!blink.update({}, 990) && blink.update(lines, 1490), "blink confirmed");
-    check(blink.update({}, 1990).box.bottom == 51 && !blink.update({}, 3400), "blink expires");
-    check(!blink.update({}, 3500), "never draw from cached coordinates alone");
-    lines.front().bottom = 37;
-    check(blink.update(lines, 3600).box.bottom == 37, "immediate reacquisition with placeholder");
-    blink.candidates.clear();
-    check(!blink.update(lines, 124000), "expire learned position");
     RECT panel{0, 765, 1287, 2100}, work{0, 0, 3840, 2100};
     auto outside = searchMarker({134, 818, 135, 846}, panel, work, {12, 12}, 6);
     check(outside.x == 128 && outside.y == 747, "search marker above shell panel");
@@ -88,8 +135,13 @@ static void geometry() {
 
 static void preferences() {
     Preferences p;
-    for (auto field : {"color0=#AabbCc", "shape0=text", "shape1=square", "color2=#0000FF", "size=16",
-                       "side=right", "when=switch", "gap=0", "theme=dark", "light=1", "enabled=0"})
+    check(p.language == Language::system && chineseUI(p.language, 0x804) && !chineseUI(p.language, 0x411),
+          "follow Windows UI language by default");
+    check(p.set("language=zh-CN") && chineseUI(p.language, 0x409), "force Chinese UI");
+    check(p.set("language=en") && !chineseUI(p.language, 0x804), "force English UI");
+    check(p.set("language=system") && p.language == Language::system, "restore system language");
+    for (auto field : {"language=en", "color0=#AabbCc", "shape0=text", "shape1=square", "color2=#0000FF",
+                       "size=16", "side=right", "when=switch", "gap=0", "theme=dark", "light=1", "enabled=0"})
         check(p.set(field), "apply preference");
     check(p.style(Mode::chinese) == Style{Shape::text, 0xAABBCC}, "Chinese text badge");
     check(p.style(Mode::english) == Style{Shape::square, 0xCCD6E3}, "independent English style");
@@ -103,7 +155,7 @@ static void preferences() {
     auto before = p;
     for (auto invalid :
          {"color0=#FFZZFF", "color1=#fff", "color3=#001122", "shape2=none", "size=17", "size=3", "gap=-1",
-          "gap=11", "gap=4a", "enabled=true", "side=auto", "startup=1", "when="})
+          "gap=11", "gap=4a", "enabled=true", "side=auto", "language=invalid", "startup=1", "when="})
         check(!p.set(invalid) && p == before, "reject invalid preference");
 
     auto file = std::filesystem::current_path() /

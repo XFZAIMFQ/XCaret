@@ -32,6 +32,8 @@ struct Bridge {
     void (*run)(){};
     BOOL (*focused)(HWND, long*, Context*){};
     BOOL (*details)(long, Context, ContextInfo*){};
+    Context (*parentWithRole)(long, Context, const wchar_t*){};
+    Context (*topLevel)(long, Context){};
     BOOL (*textInfo)(long, Context, TextInfo*, int, int){};
     BOOL (*caret)(long, Context, TextRect*, int){};
     BOOL (*character)(long, Context, TextRect*, int){};
@@ -61,6 +63,8 @@ struct Bridge {
                     bindFunction(lib, "getAccessibleTextRect", character) &&
                     bindFunction(lib, "releaseJavaObject", release);
             if (ready) {
+                bindFunction(lib, "getParentWithRole", parentWithRole);
+                bindFunction(lib, "getTopLevelObject", topLevel);
                 run();
                 break;
             }
@@ -68,6 +72,54 @@ struct Bridge {
         }
     }
 };
+
+// Parent lookups return a new bridge reference, even for the same component.
+static RECT componentBounds(Bridge& api, long vm, Context component, const wchar_t* role = nullptr) {
+    if (!component)
+        return {};
+    ContextInfo info{};
+    bool ok = api.details(vm, component, &info);
+    api.release(vm, component);
+    if (!ok || (role && wcscmp(info.roleUS, role)) || info.width <= 0 || info.height <= 0)
+        return {};
+    return {info.x, info.y, info.x + info.width, info.y + info.height};
+}
+
+static RECT editorViewport(Bridge& api, long vm, Context context, Target t, RECT frame, RECT monitor,
+                           UINT dpi) {
+    if (!api.parentWithRole)
+        return {};
+    RECT view{};
+    for (auto role : {L"viewport", L"scroll pane"}) {
+        view = componentBounds(api, vm, api.parentWithRole(vm, context, role), role);
+        if (!IsRectEmpty(&view))
+            break;
+    }
+    if (IsRectEmpty(&view) || dpi == 96)
+        return view;
+    // JBR 25 returns device pixels for component bounds, older JDKs use AWT
+    // units. Compare the Java top-level width with the native window once.
+    thread_local Target previous{};
+    thread_local UINT lastDpi{};
+    thread_local bool logical{};
+    if (previous != t || lastDpi != dpi) {
+        if (!api.topLevel)
+            return {};
+        auto root = componentBounds(api, vm, api.topLevel(vm, context));
+        if (IsRectEmpty(&root))
+            return {};
+        LONG native = frame.right - frame.left;
+        LONG width = root.right - root.left;
+        logical = std::abs(MulDiv(width, dpi, 96) - native) < std::abs(width - native);
+        previous = t;
+        lastDpi = dpi;
+    }
+    if (!logical)
+        return view;
+    auto start = javaCaretBox({view.left, view.top}, 0, monitor, dpi);
+    auto end = javaCaretBox({view.right, view.bottom}, 0, monitor, dpi);
+    return {start.left, start.top, end.left, end.top};
+}
 } // namespace
 
 bool javaWindow(HWND hwnd) {
@@ -90,7 +142,15 @@ RECT javaCaretBox(POINT position, int height, RECT monitor, UINT dpi) {
     return {x, y, x + 1, y + MulDiv(height, dpi, 96)};
 }
 
-Location javaCaret(Target t) {
+Location visibleJavaCaret(JavaGeometry geometry, RECT frame) {
+    if (!usable(geometry.caret, frame))
+        return {{}, L"JAB-outside", false, true};
+    if (!IsRectEmpty(&geometry.viewport) && !usable(geometry.caret, geometry.viewport))
+        return {{}, L"JAB-offscreen", false, true};
+    return {geometry.caret, L"JAB"};
+}
+
+Location javaCaret(Target t, JavaGeometry* diagnostic) {
     if (!t || !javaWindow(t.top))
         return {};
     thread_local Bridge api;
@@ -133,8 +193,11 @@ Location javaCaret(Target t) {
     if (FAILED(GetDpiForMonitor(display, MDT_EFFECTIVE_DPI, &dpi, &dy)))
         dpi = GetDpiForWindow(t.top);
     RECT box = javaCaretBox({pos.x, pos.y}, pos.height, monitor.rcMonitor, dpi), frame{};
-    if (!GetWindowRect(t.top, &frame) || !usable(box, frame))
-        return {{}, L"JAB-outside"};
-    return {box, L"JAB"};
+    if (!GetWindowRect(t.top, &frame))
+        return {{}, L"JAB-outside", false, true};
+    JavaGeometry geometry{box, editorViewport(api, vm, context, t, frame, monitor.rcMonitor, dpi)};
+    if (diagnostic)
+        *diagnostic = geometry;
+    return visibleJavaCaret(geometry, frame);
 }
 } // namespace xc

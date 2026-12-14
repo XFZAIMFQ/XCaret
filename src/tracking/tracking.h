@@ -27,8 +27,12 @@ struct Location {
     RECT box{};
     const wchar_t* source = L"none";
     bool blocked = false;
+    bool offscreen = false;
     explicit operator bool() const {
-        return !blocked && box.bottom > box.top;
+        return !blocked && !offscreen && box.bottom > box.top;
+    }
+    bool canFallback() const {
+        return !blocked && !offscreen && !*this;
     }
 };
 

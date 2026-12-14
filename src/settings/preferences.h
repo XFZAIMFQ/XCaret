@@ -9,6 +9,12 @@ namespace xc {
 enum class Shape { dot, ring, triangle, square, text, custom };
 enum class Side { above, below, left, right };
 enum class Timing { always, chinese, onChange };
+enum class Language { system, chinese, english };
+inline bool chineseUI(Language language, LANGID system = GetUserDefaultUILanguage()) {
+    return language == Language::system ? PRIMARYLANGID(system) == LANG_CHINESE
+                                        : language == Language::chinese;
+}
+
 enum class Theme { system, light, dark };
 
 constexpr int iconSide = 48;
@@ -26,6 +32,7 @@ struct Preferences {
     int gap = 1;
     Side side = Side::above;
     Timing when = Timing::always;
+    Language language = Language::system;
     Theme theme = Theme::system;
     bool lightEditor = false;
     std::array<Style, 3> styles{

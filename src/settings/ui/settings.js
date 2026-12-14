@@ -3,30 +3,24 @@
 const $ = (selector) => document.querySelector(selector);
 const all = (selector) => [...document.querySelectorAll(selector)];
 const bridge = window.chrome.webview;
-const names = ["中文", "英文", "大写"];
+const modes = ["chinese", "english", "caps"];
 const labels = ["中", "En", "A"];
-const shapes = {
-  dot: "实心圆",
-  ring: "空心圆",
-  triangle: "三角形",
-  square: "方形",
-  text: "文字",
-  custom: "自定义图案",
-};
+const shapes = ["dot", "ring", "triangle", "square", "text", "custom"];
+let strings;
+
+function localize(locale) {
+  const next = translations[locale] || translations.en;
+  if (strings === next) return;
+  strings = next;
+  document.documentElement.lang = locale;
+  for (const el of all("[data-i18n]")) el.textContent = strings[el.dataset.i18n];
+  for (const attr of ["aria-label", "title", "placeholder"]) {
+    const key = "data-i18n-" + attr;
+    for (const el of all("[" + key + "]")) el.setAttribute(attr, strings[el.getAttribute(key)]);
+  }
+}
+
 const palette = ["#16D5B1", "#39A1FF", "#A58CFF", "#FF7196", "#FFB02E", "#7FCA60", "#CCD6E3", "#586678"];
-const messages = {
-  moved: "已切换配置保存位置",
-  exported: "配置已导出",
-  exportError: "导出失败，请检查目标目录权限",
-  locationError: "切换失败，仍使用原位置。请检查目录写入权限。",
-  reserved: "请另选一个 INI 文件，避开自动保存路径",
-  ready: "更改会自动保存",
-  saving: "正在保存…",
-  saved: "已自动保存",
-  saveError: "无法保存更改，请检查本地数据目录的权限",
-  startupError: "无法更改登录启动项，请检查当前用户的权限",
-  invalid: "设置值无效，已恢复原值",
-};
 const fields = all("[data-field]");
 const editor = $(".xc-input");
 const caret = $(".xc-caret");
@@ -40,14 +34,19 @@ let data,
 
 function button(parent, name, action) {
   const b = document.createElement("button");
-  b.title = name;
-  b.setAttribute("aria-label", name);
+  if (name.startsWith("#")) {
+    b.title = name;
+    b.setAttribute("aria-label", name);
+  } else {
+    b.dataset.i18nTitle = name;
+    b.dataset.i18nAriaLabel = name;
+  }
   b.onclick = action;
   $(parent).append(b);
   return b;
 }
-for (const [key, name] of Object.entries(shapes)) {
-  const b = button(".xc-shapes", name, () => (key === "custom" ? openArt() : set("shape" + mode, key)));
+for (const key of shapes) {
+  const b = button(".xc-shapes", key, () => (key === "custom" ? openArt() : set("shape" + mode, key)));
   b.dataset.shape = key;
   const symbol = document.createElement("span");
   symbol.className = "xc-glyph";
@@ -101,29 +100,30 @@ function showPreview() {
   const note = $(".xc-note");
   const disabled = data.enabled === "0";
   const hidden = disabled || (data.when === "chinese" && mode !== 0);
-  note.textContent = disabled ? "标记已暂停" : hidden ? "仅在中文状态下显示" : "点击引号内的文字试打";
+  note.textContent = disabled ? strings.paused : hidden ? strings.hidden : strings.tryTyping;
   mark.style.display = hidden ? "none" : "flex";
   if (!hidden && data.when === "switch") {
     timer = setTimeout(() => {
       mark.style.display = "none";
-      note.textContent = "点击上方状态可再次预览";
+      note.textContent = strings.replay;
     }, 1000);
   }
 }
 
 function notice(status) {
   const line = $("#notice");
-  line.textContent = messages[status] || messages.ready;
+  line.textContent = strings[status] || strings.ready;
   line.dataset.error = String(status.endsWith("Error") || status === "reserved" || status === "invalid");
   $("#result").textContent = line.textContent;
   $("#result").dataset.error = line.dataset.error;
 }
 
 function render() {
+  localize(data.locale);
   const dark = data.theme === "system" ? data.dark === "1" : data.theme === "dark";
   document.documentElement.style.colorScheme = dark ? "dark" : "light";
   $(".xc-preview").classList.toggle("xc-light", data.light === "1");
-  $(".xc-enabled").textContent = data.enabled === "1" ? "已开启" : "已关闭";
+  $(".xc-enabled").textContent = data.enabled === "1" ? strings.on : strings.off;
   all("[data-mode]").forEach((b, i) => b.setAttribute("aria-pressed", i === mode));
   for (const el of fields) {
     const key = el.dataset.field;
@@ -132,7 +132,7 @@ function render() {
     else el.value = value;
     if (el.type === "range") {
       el.style.setProperty("--progress", ((value - el.min) * 100) / (el.max - el.min) + "%");
-      el.setAttribute("aria-valuetext", value + " 像素");
+      el.setAttribute("aria-valuetext", value + " " + strings.pixels);
       $("[data-out=" + key + "]").value = value + " px";
     }
   }
@@ -140,8 +140,8 @@ function render() {
     color = data["color" + mode];
   $(".xc-list").classList.toggle("custom", shape === "custom");
   $("#location").textContent =
-    data.portable === "1" ? "XCaret.exe 同目录下的 XCaret.ini" : "%LOCALAPPDATA%\\XCaret\\settings.ini";
-  $("#style-name").textContent = names[mode] + "标记";
+    data.portable === "1" ? strings.file : "%LOCALAPPDATA%\\XCaret\\settings.ini";
+  $("#style-name").textContent = strings.marker.replace("{mode}", strings[modes[mode]]);
   symbol($(".xc-detail-title .xc-glyph"), shape, color, 14);
   all(".xc-shapes button").forEach((b) => {
     symbol(b.firstElementChild, b.dataset.shape, color, 15);
@@ -151,7 +151,7 @@ function render() {
   picker.value = color;
   hex.value = color;
   $(".xc-swatch").style.background = color;
-  $(".xc-reset span").textContent = data.undo === "1" ? "撤销恢复" : "恢复标记默认值";
+  $(".xc-reset span").textContent = data.undo === "1" ? strings.undo : strings.reset;
   mark.dataset.side = data.side;
   mark.style.setProperty("--gap", data.gap + "px");
   symbol(mark.firstElementChild, shape, color, data.size);
@@ -161,7 +161,7 @@ function render() {
 
 function set(key, value) {
   if (!data || data[key] === String(value)) return;
-  if (key === "portable") {
+  if (key === "portable" || key === "language") {
     bridge.postMessage(key + "=" + value);
     return;
   }
@@ -229,7 +229,6 @@ bridge.addEventListener("message", (event) => {
   document.body.classList.add("ready");
 });
 example();
-bridge.postMessage("ready");
 
 $("#about").onclick = () => $("#info").showModal();
 $("#close-info").onclick = () => $("#info").close();
@@ -243,9 +242,9 @@ const sample = $("#sample"),
 const source = $("#source"),
   glyph = $("#glyph");
 let revision = 0;
-const edit = button(".xc-list", "编辑自定义图案", openArt);
+const edit = button(".xc-list", "editArt", openArt);
 edit.id = "edit-art";
-edit.textContent = "更换图案或符号…";
+edit.dataset.i18n = "replaceArt";
 
 function restore(canvas, image) {
   const pixels = new Uint8ClampedArray(48 * 48 * 4);
@@ -265,8 +264,8 @@ function openArt() {
   ctx.clearRect(0, 0, 48, 48);
   const image = data["image" + mode];
   if (image) restore(sample, image);
-  $("#custom-title").textContent = names[mode] + " · 自定义标记";
-  artNote("图案将嵌入配置，保留透明背景。");
+  $("#custom-title").textContent = strings.artTitle.replace("{mode}", strings[modes[mode]]);
+  artNote(strings.embedded);
   $("#custom").showModal();
 }
 $("#browse").onclick = () => source.click();
@@ -275,10 +274,10 @@ source.onchange = async () => {
   if (!file) return;
   source.value = glyph.value = "";
   const id = ++revision;
-  if (file.size > 5 * 1024 * 1024) return artNote("请选择不超过 5 MB 的图片。", true);
+  if (file.size > 5 * 1024 * 1024) return artNote(strings.large, true);
   const url = URL.createObjectURL(file);
   const img = new Image();
-  artNote("正在读取图片…", true);
+  artNote(strings.reading, true);
   try {
     img.src = url;
     await img.decode();
@@ -290,9 +289,9 @@ source.onchange = async () => {
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(img, (48 - w) / 2, (48 - h) / 2, w, h);
     artNote(file.name);
-    if ($("#apply-art").disabled) artNote("图片完全透明，请更换图片。", true);
+    if ($("#apply-art").disabled) artNote(strings.transparent, true);
   } catch {
-    if (id === revision) artNote("无法读取图片，请尝试 PNG、ICO 或 SVG。", true);
+    if (id === revision) artNote(strings.unreadable, true);
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -306,7 +305,7 @@ glyph.oninput = () => {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(value, 24, 24, 46);
-  artNote("建议使用单个符号。普通字符沿用当前标记颜色。");
+  artNote(strings.symbolHint);
 };
 $("#apply-art").onclick = () => {
   const hex = Array.from(ctx.getImageData(0, 0, 48, 48).data, (v) =>
@@ -321,3 +320,5 @@ $("#apply-art").onclick = () => {
   $("#custom").close();
 };
 $("#cancel-art").onclick = () => $("#custom").close();
+
+bridge.postMessage("ready");

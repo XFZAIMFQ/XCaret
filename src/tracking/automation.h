@@ -15,7 +15,9 @@ class Automation {
     void request(Target t, unsigned epoch);
     Location result(Target t, unsigned epoch);
 };
-Location accessibleCaret(Target t);
+struct JavaGeometry;
+Location accessibleCaret(Target t, JavaGeometry* diagnostic = nullptr);
+Location visibleCodeCaret(Location caret, RECT edit);
 RECT textViewport(RECT focus, RECT element, RECT frame);
 Location serialStart(RECT edit, UINT dpi);
 Location msaaCaret(Target t);

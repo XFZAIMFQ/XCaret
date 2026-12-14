@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.23)
-project(XCaret VERSION 0.3.0 LANGUAGES CXX RC)
+project(XCaret VERSION 0.4.0 LANGUAGES CXX RC)
 if(NOT WIN32)
   message(FATAL_ERROR "XCaret requires Windows")
 endif()
@@ -13,7 +13,6 @@ endif()
 add_library(tracking
   src/tracking/tracking.cpp
   src/tracking/automation.cpp
-  src/tracking/blink.cpp
   src/tracking/java.cpp
   src/settings/preferences.cpp
 )

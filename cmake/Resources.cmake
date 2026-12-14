@@ -14,8 +14,9 @@ add_custom_target(version
 set(ui_dir "${CMAKE_CURRENT_SOURCE_DIR}/src/settings/ui")
 set(icon "${CMAKE_CURRENT_SOURCE_DIR}/src/resources/XCaret.ico")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-  "${ui_dir}/settings.css" "${ui_dir}/settings.js" "${icon}")
+  "${ui_dir}/settings.css" "${ui_dir}/settings.js" "${ui_dir}/i18n.js" "${icon}")
 file(READ "${ui_dir}/settings.css" SETTINGS_CSS)
+file(READ "${ui_dir}/i18n.js" I18N_JS)
 file(READ "${ui_dir}/settings.js" SETTINGS_JS)
 # Use the SVG in the about dialog so the artwork stays sharp at any scale.
 set(logo "${CMAKE_CURRENT_SOURCE_DIR}/docs/logo-concepts/svg/D-corner.svg")

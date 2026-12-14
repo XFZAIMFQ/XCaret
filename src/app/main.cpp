@@ -58,6 +58,9 @@ struct App {
     UINT interval{};
     std::array<HWINEVENTHOOK, 3> hooks{};
 
+    const wchar_t* tr(const wchar_t* zh, const wchar_t* en) const {
+        return chineseUI(prefs.language) ? zh : en;
+    }
     App() {
         tray.hWnd = host;
         tray.uID = 1;
@@ -67,7 +70,7 @@ struct App {
         wcscpy_s(tray.szTip, L"XCaret");
         Shell_NotifyIconW(NIM_ADD, &tray);
         if (!prefs.enabled)
-            tip(L"已暂停");
+            tip(tr(L"已暂停", L"Paused"));
         size_t i = 0;
         for (DWORD event : {EVENT_SYSTEM_FOREGROUND, EVENT_OBJECT_FOCUS, EVENT_OBJECT_LOCATIONCHANGE})
             hooks[i++] = SetWinEventHook(event, event, nullptr, onEvent, 0, 0,
@@ -102,9 +105,9 @@ struct App {
         dialog.hwndOwner = settings.handle();
         dialog.lpstrFile = file;
         dialog.nMaxFile = 32768;
-        dialog.lpstrTitle = L"导出 XCaret 配置";
+        dialog.lpstrTitle = tr(L"导出 XCaret 配置", L"Export XCaret settings");
         dialog.lpstrDefExt = L"ini";
-        dialog.lpstrFilter = L"XCaret 配置 (*.ini)\0*.ini\0";
+        dialog.lpstrFilter = tr(L"XCaret 配置 (*.ini)\0*.ini\0", L"XCaret settings (*.ini)\0*.ini\0");
         dialog.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
         if (!GetSaveFileNameW(&dialog)) {
             if (!CommDlgExtendedError())
@@ -144,6 +147,7 @@ struct App {
             undo = prefs;
             prefs = Preferences{};
             prefs.theme = before.theme;
+            prefs.language = before.language;
             prefs.lightEditor = before.lightEditor;
             prefs.enabled = before.enabled;
         } else if (message == "undo" && undo) {
@@ -157,17 +161,17 @@ struct App {
         if (before.enabled != prefs.enabled || before.when != prefs.when)
             visibility = {};
         invalidate();
-        tip(prefs.enabled ? L"运行中" : L"已暂停");
+        tip(prefs.enabled ? tr(L"运行中", L"Running") : tr(L"已暂停", L"Paused"));
         pending = true;
         status = "saving";
         if (!SetTimer(host, saveTimer, 250, nullptr))
             flush();
-        if (message == "reset" || message == "undo")
+        if (message == "reset" || message == "undo" || before.language != prefs.language)
             syncSettings();
         update();
     }
     void openSettings() {
-        settings.open(data, [this](auto message) { change(message); });
+        settings.open(data, chineseUI(prefs.language), [this](auto message) { change(message); });
     }
     void setInterval(UINT ms) {
         if (interval != ms) {
@@ -240,13 +244,15 @@ struct App {
     void menu() {
         auto snapshot = diagnostic;
         auto menu = CreatePopupMenu();
-        AppendMenuW(menu, MF_STRING, 5, L"设置…");
+        AppendMenuW(menu, MF_STRING, 5, tr(L"设置…", L"Settings…"));
         SetMenuDefaultItem(menu, 5, FALSE);
-        AppendMenuW(menu, MF_STRING, 1, prefs.enabled ? L"暂停显示" : L"恢复显示");
-        AppendMenuW(menu, MF_STRING | (prefs.when == Timing::chinese ? MF_CHECKED : 0), 2, L"仅中文时显示");
-        AppendMenuW(menu, MF_STRING, 3, L"上次检测结果");
+        AppendMenuW(menu, MF_STRING, 1,
+                    prefs.enabled ? tr(L"暂停显示", L"Pause marker") : tr(L"恢复显示", L"Resume marker"));
+        AppendMenuW(menu, MF_STRING | (prefs.when == Timing::chinese ? MF_CHECKED : 0), 2,
+                    tr(L"仅中文时显示", L"Chinese mode only"));
+        AppendMenuW(menu, MF_STRING, 3, tr(L"上次检测结果", L"Last detection result"));
         AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(menu, MF_STRING, 4, L"退出 XCaret");
+        AppendMenuW(menu, MF_STRING, 4, tr(L"退出 XCaret", L"Quit XCaret"));
         POINT p{};
         GetCursorPos(&p);
         SetForegroundWindow(host);
@@ -260,8 +266,10 @@ struct App {
         if (cmd == 5)
             return openSettings();
         if (cmd == 3) {
-            snapshot += L"\n\nC 中文    E 英文    A 大写    ? 未识别";
-            MessageBoxW(host, snapshot.c_str(), L"XCaret · 诊断", MB_OK | MB_ICONINFORMATION);
+            snapshot += tr(L"\n\nC 中文    E 英文    A 大写    ? 未识别",
+                           L"\n\nC Chinese    E English    A Caps Lock    ? Unknown");
+            MessageBoxW(host, snapshot.c_str(), tr(L"XCaret · 诊断", L"XCaret · Diagnostics"),
+                        MB_OK | MB_ICONINFORMATION);
         }
         if (cmd == 1)
             change(prefs.enabled ? "enabled=0" : "enabled=1");

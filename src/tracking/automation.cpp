@@ -1,5 +1,4 @@
 #include "automation.h"
-#include "blink.h"
 #include "java.h"
 #include <oleacc.h>
 #include <uiautomation.h>
@@ -98,7 +97,45 @@ RECT textViewport(RECT focus, RECT element, RECT frame) {
     return visible;
 }
 
-Location accessibleCaret(Target t) {
+// CLion's MSAA caret can stay at the last click while the editor scrolls.
+// Only use it when the bridge cannot provide a definitive answer.
+static Location javaOrMsaa(Target t, JavaGeometry* diagnostic) {
+    auto jab = javaCaret(t, diagnostic);
+    if (jab.canFallback()) {
+        if (auto fallback = msaaCaret(t))
+            return fallback;
+    }
+    return jab;
+}
+
+Location visibleCodeCaret(Location caret, RECT edit) {
+    // VS Code collapses its wide input element to a thin strip when the
+    // insertion point scrolls out of view. MSAA still reports a full line.
+    if (caret && !IsRectEmpty(&edit)) {
+        const auto height = caret.box.bottom - caret.box.top;
+        if (edit.bottom - edit.top <= height / 4 && edit.right - edit.left >= 3 * height)
+            return {{}, L"Code-offscreen", false, true};
+    }
+    return caret;
+}
+
+static Location checkCodeEdit(Target t, IUIAutomationElement* element, Location caret) {
+    // Avoid opening the foreground process on every sample.
+    thread_local Target previous{};
+    thread_local bool code{};
+    if (t != previous) {
+        previous = t;
+        code = processNamed(t.focus, L"Code.exe");
+    }
+    CONTROLTYPEID kind{};
+    RECT edit{};
+    if (code && SUCCEEDED(element->get_CurrentControlType(&kind)) && kind == UIA_EditControlTypeId &&
+        SUCCEEDED(element->get_CurrentBoundingRectangle(&edit)))
+        return visibleCodeCaret(caret, edit);
+    return caret;
+}
+
+Location accessibleCaret(Target t, JavaGeometry* diagnostic) {
     RECT window{};
     if (!t || !GetWindowRect(t.focus, &window))
         return {};
@@ -114,12 +151,12 @@ Location accessibleCaret(Target t) {
         bool checked = SUCCEEDED(element->get_CurrentIsPassword(&password));
         if (checked && password)
             return {{}, L"password", true};
+        if (javaWindow(t.top))
+            return javaOrMsaa(t, diagnostic);
         // Chromium may expose a UIA range anchored at column zero while its
         // MSAA caret tracks the real visual column, including empty lines.
         if (auto l = msaaCaret(t))
-            return l;
-        if (javaWindow(t.top))
-            return javaCaret(t);
+            return checkCodeEdit(t, element.Get(), l);
         // XAML input sites (including Windows Terminal) can hold keyboard
         // focus with a zero-sized HWND. Bound the UIA text to its host frame.
         bool inputSite = IsRectEmpty(&window);
@@ -132,16 +169,9 @@ Location accessibleCaret(Target t) {
                 return {};
         }
         auto caret = textCaret(element.Get(), window, inputSite && checked ? t.focus : nullptr);
-        if (caret || !checked)
-            return caret;
-        CONTROLTYPEID kind{};
-        if (SUCCEEDED(element->get_CurrentControlType(&kind)) && kind == UIA_WindowControlTypeId)
-            return weixinCaret(t);
-        return {};
+        return caret ? checkCodeEdit(t, element.Get(), caret) : caret;
     }
-    if (auto l = msaaCaret(t))
-        return l;
-    return javaCaret(t);
+    return javaWindow(t.top) ? javaOrMsaa(t, diagnostic) : msaaCaret(t);
 }
 
 Location msaaCaret(Target t) {

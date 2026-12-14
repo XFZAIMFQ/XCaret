@@ -75,6 +75,7 @@ struct SettingsWindow::Impl : std::enable_shared_from_this<Impl> {
     ComPtr<ICoreWebView2Controller> controller;
     ComPtr<ICoreWebView2> web;
     OnChange change;
+    bool chinese{};
     bool ready{};
 
     void resize() {
@@ -133,8 +134,11 @@ struct SettingsWindow::Impl : std::enable_shared_from_this<Impl> {
         case showError: {
             wchar_t message[200]{};
             swprintf_s(message,
-                       L"无法打开设置（0x%08X）。请检查 WebView2 Runtime "
-                       L"和本地数据目录。\n光标标记仍可通过托盘控制。",
+                       self->chinese
+                           ? L"无法打开设置（0x%08X）。请检查 WebView2 Runtime "
+                             L"和本地数据目录。\n光标标记仍可通过托盘控制。"
+                           : L"Cannot open settings (0x%08X). Check the WebView2 Runtime and local data "
+                             L"folder.\nYou can still control the marker from the system tray.",
                        static_cast<unsigned>(w));
             MessageBoxW(h, message, L"XCaret", MB_OK | MB_ICONERROR);
             DestroyWindow(h);
@@ -277,7 +281,7 @@ HWND SettingsWindow::handle() const {
 bool SettingsWindow::owns(HWND top) const {
     return top && instance && top == instance->hwnd;
 }
-void SettingsWindow::open(const std::filesystem::path& data, OnChange onChange) {
+void SettingsWindow::open(const std::filesystem::path& data, bool chinese, OnChange onChange) {
     if (instance && instance->hwnd) {
         HWND h = instance->hwnd;
         if (IsIconic(h))
@@ -298,16 +302,19 @@ void SettingsWindow::open(const std::filesystem::path& data, OnChange onChange) 
                                                LR_SHARED));
     RegisterClassExW(&wc);
     instance = std::make_shared<Impl>();
+    instance->chinese = chinese;
     instance->change = std::move(onChange);
     POINT point{};
     GetCursorPos(&point);
     MONITORINFO monitor{sizeof(monitor)};
     GetMonitorInfoW(MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST), &monitor);
     RECT area = monitor.rcWork;
-    HWND h = CreateWindowExW(0, windowClass, L"XCaret  ·  设置", WS_OVERLAPPEDWINDOW, area.left, area.top,
-                             600, 500, nullptr, nullptr, module, instance.get());
+    HWND h = CreateWindowExW(0, windowClass, chinese ? L"XCaret  ·  设置" : L"XCaret  ·  Settings",
+                             WS_OVERLAPPEDWINDOW, area.left, area.top, 600, 500, nullptr, nullptr, module,
+                             instance.get());
     if (!h) {
-        MessageBoxW(nullptr, L"无法创建设置窗口。", L"XCaret", MB_ICONERROR);
+        MessageBoxW(nullptr, chinese ? L"无法创建设置窗口。" : L"Cannot create the settings window.",
+                    L"XCaret", MB_ICONERROR);
         return;
     }
     auto dpi = GetDpiForWindow(h);
@@ -321,6 +328,11 @@ void SettingsWindow::open(const std::filesystem::path& data, OnChange onChange) 
 void SettingsWindow::sync(const Preferences& prefs, std::string_view status, bool canUndo, bool portable) {
     if (!instance || !instance->hwnd || !instance->web || !instance->ready)
         return;
+    const bool chinese = chineseUI(prefs.language);
+    if (instance->chinese != chinese) {
+        instance->chinese = chinese;
+        SetWindowTextW(instance->hwnd, chinese ? L"XCaret  ·  设置" : L"XCaret  ·  Settings");
+    }
     BOOL dark = prefs.theme == Theme::dark;
     if (prefs.theme == Theme::system) {
         DWORD light = 1, bytes = sizeof(light);
@@ -329,7 +341,8 @@ void SettingsWindow::sync(const Preferences& prefs, std::string_view status, boo
         dark = !light;
     }
     DwmSetWindowAttribute(instance->hwnd, 20, &dark, sizeof(dark));
-    std::string message = prefs.serialize() + "portable=" + std::to_string(portable) +
+    std::string message = prefs.serialize() + "locale=" + (chinese ? "zh-CN" : "en") +
+                          "\nportable=" + std::to_string(portable) +
                           "\nstartup=" + std::to_string(startsAtLogin()) + "\ndark=" + std::to_string(dark) +
                           "\nundo=" + std::to_string(canUndo) + "\nstatus=" + std::string(status);
     instance->web->PostWebMessageAsString(std::wstring(message.begin(), message.end()).c_str());

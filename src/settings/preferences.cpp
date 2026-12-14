@@ -10,6 +10,7 @@ namespace {
 constexpr std::array shapes{"dot", "ring", "triangle", "square", "text", "custom"};
 constexpr std::array sides{"above", "below", "left", "right"};
 constexpr std::array timings{"always", "chinese", "switch"};
+constexpr std::array languages{"system", "zh-CN", "en"};
 constexpr std::array themes{"system", "light", "dark"};
 
 template <typename T, size_t N>
@@ -68,6 +69,8 @@ bool Preferences::set(std::string_view field) {
         return parseChoice(value, sides, side);
     if (key == "when")
         return parseChoice(value, timings, when);
+    if (key == "language")
+        return parseChoice(value, languages, language);
     if (key == "theme")
         return parseChoice(value, themes, theme);
     if (key.size() != 6 || key.back() < '0' || key.back() > '2')
@@ -104,11 +107,11 @@ bool Preferences::set(std::string_view field) {
 }
 
 std::string Preferences::serialize() const {
-    std::string result = "version=1\nenabled=" + std::to_string(enabled) + "\nsize=" + std::to_string(size) +
-                         "\ngap=" + std::to_string(gap) + "\nside=" + sides[static_cast<int>(side)] +
-                         "\nwhen=" + timings[static_cast<int>(when)] +
-                         "\ntheme=" + themes[static_cast<int>(theme)] +
-                         "\nlight=" + std::to_string(lightEditor) + "\n";
+    std::string result =
+        "version=1\nenabled=" + std::to_string(enabled) + "\nsize=" + std::to_string(size) +
+        "\ngap=" + std::to_string(gap) + "\nside=" + sides[static_cast<int>(side)] +
+        "\nwhen=" + timings[static_cast<int>(when)] + "\nlanguage=" + languages[static_cast<int>(language)] +
+        "\ntheme=" + themes[static_cast<int>(theme)] + "\nlight=" + std::to_string(lightEditor) + "\n";
     for (size_t i = 0; i < styles.size(); ++i) {
         char hex[8]{};
         std::snprintf(hex, sizeof(hex), "#%06X", styles[i].rgb);
